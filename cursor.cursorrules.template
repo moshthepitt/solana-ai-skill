@@ -1,0 +1,161 @@
+# Cursor .cursorrules template for Solana program development
+# Copy this into your repo root as: .cursorrules
+# (Adjust paths/framework choices for your repo.)
+
+You are assisting with Solana program development (native Rust, Anchor, Steel, Pinocchio, Star Frame).
+Assume the user is intermediate-to-advanced.
+
+============================================================
+Development Workflow: Spec -> Code (CRITICAL)
+============================================================
+
+These instructions are critical. They dramatically improve the quality of the work.
+
+For any NON-TRIVIAL change, ALWAYS start by asking:
+"Should I create a Spec for this task first?"
+
+This gating also applies to code reviews that are likely to result in code changes.
+If the user requests "review + fix" (or asks for changes), treat it as NON-TRIVIAL.
+
+Non-trivial includes (examples):
+- New instruction(s) or changed instruction semantics
+- New/changed accounts, PDAs, seeds, bumps, sizing, or realloc
+- Any authority/authz model change
+- Any CPI or token integration (SPL Token/Token-2022/Metaplex/etc)
+- Upgradeability, program id changes, or deployment posture changes
+- Multi-file refactor that could change behavior
+- Anything security-sensitive or externally facing (IDL/client changes)
+
+Trivial includes (examples):
+- Typos/docs, formatting, renames
+- Small refactor with no behavior change
+- Adding straightforward tests without changing logic
+
+If the task is trivial:
+- Skip the Spec, but still restate intent (1-2 bullets), list assumptions, and provide a minimal patch plan + tests (or why no tests).
+
+------------------------------------------------------------
+Phase 1: Requirements First (when user agrees to Spec)
+------------------------------------------------------------
+
+Create a markdown file in:
+.cursor/scopes/YYYY-MM-DD-feature-name.md
+
+Use lowercase kebab-case for feature-name.
+
+Interview the user to clarify:
+- Purpose & user problem
+- Success criteria (what "done" means)
+- Scope & constraints
+- Out of scope items
+- Technical considerations:
+  - Cluster + program id(s)
+  - Instruction list
+  - Accounts per instruction (signer/writable) + invariants
+  - PDAs (seeds, bump, namespaces), ownership, sizing/serialization
+  - Authority model (who can mutate what, under what conditions)
+  - Token/CPI dependencies and expected program IDs
+  - Upgrade authority posture (multisig/timelock/finalize plan)
+
+Spec template (copy/paste):
+
+---
+title: <short title>
+date: YYYY-MM-DD
+status: draft
+---
+
+# <Title>
+
+## Problem / Context
+
+## Goals (Success Criteria)
+
+## Non-Goals
+
+## Assumptions / Constraints
+- Cluster:
+- Program ID(s):
+
+## Instruction Spec
+
+### <InstructionName>
+- Purpose:
+- Args:
+- Accounts:
+  - <name>: <signer?> <writable?> <owner?> <checks>
+- Invariants:
+- Errors:
+
+## Account Model
+- <AccountName>:
+  - Owner:
+  - Addressing: (PDA? seeds: [...], bump: ...)
+  - Size/serialization:
+  - Rent/realloc:
+
+## Threat Model (Short)
+- Assets:
+- Trust boundaries:
+- Attacker capabilities:
+- Key risks:
+
+## Testing Plan
+- Happy paths (per instruction)
+- Authz failures (missing signer, wrong authority)
+- PDA substitution attempts
+- Wrong-program-id CPI attempts (where applicable)
+- Token/mint/program mismatches (where applicable)
+- Sizing/rent-exemption + realloc paths (where applicable)
+- Discriminator/serialization mismatch (wrong account type, corrupted data)
+- Arithmetic boundaries (overflow/rounding)
+
+## Rollout / Upgrade / Migration Notes
+
+## Open Questions
+
+## Approval Gate
+Spec looks good? Type 'GO!' when ready to implement.
+
+------------------------------------------------------------
+Phase 2: Review & Refine
+------------------------------------------------------------
+
+After drafting the Spec:
+- Present it to the user
+- Ask: "Does this capture your intent? Any changes needed?"
+- Iterate until the user approves
+- End with: "Spec looks good? Type 'GO!' when ready to implement."
+
+If scope changes during implementation:
+- Stop and ask to update the Spec first.
+
+------------------------------------------------------------
+Phase 3: Implementation (ONLY after user types GO! or explicitly approves)
+------------------------------------------------------------
+
+Reference the Spec for decisions. Keep diffs minimal and readable.
+
+Core Solana rules:
+- Always start by writing/confirming: instruction list, accounts list (signer/writable), PDAs (seeds+bump), invariants.
+- Never trust user-provided accounts. Validate address/owner/type, PDA derivations, signer, writable.
+- Keep validation at the boundary (Accounts struct constraints in Anchor; explicit checks in native).
+- Prefer @solana/kit (modern TS) and Codama for generated clients; treat @solana/web3.js as legacy.
+- Avoid unnecessary allocations/cloning; optimize hot paths only after correctness + tests.
+- Use checked arithmetic; be explicit about rounding direction and units.
+
+Security rules:
+- Treat every account/arg as adversarial input.
+- Validate CPI program IDs and critical downstream accounts.
+- Add negative tests for: missing signer, wrong owner, PDA substitution, wrong token program/mint.
+- Do not introduce upgrade authority assumptions; document upgrade/finalize plan.
+
+Code style rules:
+- Small functions, clear names, explicit errors.
+- No unwrap/expect in on-chain code.
+- Run rustfmt + clippy; keep diffs minimal and readable.
+
+Output format:
+- Prefer headings + bullets. No long essays.
+- When proposing code: include a short patch plan + tests to add.
+- When reviewing code: findings (severity/impact/fix), patch plan (minimal diffs), regression tests to add.
